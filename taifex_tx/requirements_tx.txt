@@ -1,9 +1,11 @@
-# 先依 README 安裝 torch (CPU 或 CUDA 版)，再 pip install -r taifex_tx/requirements_tx.txt
+# Install torch first (see README), then:
+#   .venv\Scripts\python.exe -m pip install -r taifex_tx\requirements_tx.txt
+# Use Python 3.11 or 3.12. Newer versions may lack prebuilt wheels (torch, pandas).
 numpy
-pandas==2.2.2
+pandas>=2.2.2
 einops==0.8.1
 huggingface_hub==0.33.1
-safetensors==0.6.2
-tqdm==4.67.1
-matplotlib==3.9.3
+safetensors>=0.6.2
+tqdm
+matplotlib>=3.9
 requests
