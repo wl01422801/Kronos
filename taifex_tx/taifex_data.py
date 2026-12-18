@@ -18,7 +18,7 @@ import os
 import re
 import time
 import zipfile
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
