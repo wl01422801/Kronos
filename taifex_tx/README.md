@@ -22,48 +22,65 @@
 
 ## Windows 安裝（第一次）
 
-建議 Python 3.11（3.13 可能裝不到 repo 指定版本的 pandas）。
+### 先確認 Python 版本：請用 3.11 或 3.12
+
+太新的 Python（例如 3.13 以後、3.15）常常還沒有 torch、pandas 的預先編譯版本，pip 會改成從原始碼編譯，然後出現 `Could not find ... vswhere.exe` 這類需要 Visual Studio 的錯誤。
+
+```bat
+py -0
+```
+
+會列出電腦上裝了哪些 Python。沒有 3.12 的話，到 python.org 下載 **Python 3.12 Windows installer (64-bit)** 安裝（裝完不用改預設的 python）。
+
+### 建虛擬環境、安裝套件
+
+以下指令在 **命令提示字元 (cmd)** 或 **PowerShell** 都能用。全程直接呼叫 `.venv\Scripts\python.exe`，不用 activate，也不會用錯 Python。`::` 開頭的是說明，不用貼。
 
 ```bat
 :: 1. 取得程式 (已經有 Kronos repo 的話 git pull 就好)
 git clone https://github.com/wl01422801/Kronos.git
 cd Kronos
 
-:: 2. 建虛擬環境
-py -3.11 -m venv .venv
-.venv\Scripts\activate
+:: 2. 用 3.12 建虛擬環境 (之前用別的版本建過的話，先把 .venv 資料夾刪掉)
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe --version
+.venv\Scripts\python.exe -m pip install --upgrade pip
 
-:: 3. 安裝 torch：有 NVIDIA 顯卡選 CUDA 版，沒有就用 CPU 版
-::    CUDA 版 (例：CUDA 12.4)：
-pip install torch --index-url https://download.pytorch.org/whl/cu124
-::    或 CPU 版：
-:: pip install torch --index-url https://download.pytorch.org/whl/cpu
+:: 3. 安裝 torch (擇一)
+::    NVIDIA 顯卡 (例：CUDA 12.4)：
+.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cu124
+::    AMD 顯卡、Intel 內顯或沒有獨立顯卡：用 CPU 版
+.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 
 :: 4. 其他套件
-pip install -r taifex_tx\requirements_tx.txt
+.venv\Scripts\python.exe -m pip install -r taifex_tx\requirements_tx.txt
 ```
 
-第一次跑會從 Hugging Face 下載模型權重（small 約 100 MB、base 約 400 MB），之後會用快取。
+`--version` 要顯示 3.12.x（或 3.11.x）才對。
+
+* **AMD 顯卡**：Windows 上 PyTorch 的 GPU 版只支援 NVIDIA (CUDA)，AMD 請裝 CPU 版。small 模型用 CPU 跑日 K 預測大約幾十秒到幾分鐘，可以接受；`--paths` 越多越慢。
+* **PowerShell 要 activate 的話**：用 `.venv\Scripts\Activate.ps1`。如果出現「已停用指令碼執行」，先執行 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`，或乾脆照上面直接呼叫 `.venv\Scripts\python.exe`。
+* 第一次跑會從 Hugging Face 下載模型權重（small 約 100 MB、base 約 400 MB），之後會用快取。
 
 ## 執行
 
-每次先 `cd Kronos` 再 `.venv\Scripts\activate`，然後：
+在 `Kronos` 資料夾裡：
 
 ```bat
 :: 日 K，small 模型，預測未來 10 個交易日
-python taifex_tx\predict_tx.py
+.venv\Scripts\python.exe taifex_tx\predict_tx.py
 
 :: 5 分 K (日盤)，預測 48 根 (= 4 小時)，跑 20 條路徑看區間
-python taifex_tx\predict_tx.py --freq 5min --pred-len 48 --paths 20
+.venv\Scripts\python.exe taifex_tx\predict_tx.py --freq 5min --pred-len 48 --paths 20
 
 :: 15 分 K 含夜盤，base 模型
-python taifex_tx\predict_tx.py --freq 15min --session all --model base
+.venv\Scripts\python.exe taifex_tx\predict_tx.py --freq 15min --session all --model base
 
 :: 回測：藏掉最後 20 根，預測後和實際比 (會算 MAE、方向命中率)
-python taifex_tx\predict_tx.py --freq 5min --holdout 20 --paths 10
+.venv\Scripts\python.exe taifex_tx\predict_tx.py --freq 5min --holdout 20 --paths 10
 
-:: 只抓資料 (不用 torch)，也可以每天收盤後跑一次讓分 K 快取累積
-python taifex_tx\predict_tx.py --freq 1min --fetch-only
+:: 只抓資料 (不需要 torch)，也可以每天收盤後跑一次讓分 K 快取累積
+.venv\Scripts\python.exe taifex_tx\predict_tx.py --freq 1min --fetch-only
 ```
 
 ### 參數

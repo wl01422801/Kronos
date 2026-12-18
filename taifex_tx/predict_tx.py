@@ -139,7 +139,7 @@ def plot(hist, pred, actual, out_path, title):
     ax.plot(xp, pred["close"].values, color="#c0392b", lw=1.6, ls="--", label="Forecast (mean)")
     if "close_p10" in pred and not np.allclose(pred["close_p10"], pred["close_p90"]):
         ax.fill_between(xp, pred["close_p10"], pred["close_p90"], color="#c0392b", alpha=0.15,
-                        label="p10–p90")
+                        label="p10-p90")
     if actual is not None:
         ax.plot(xp, actual["close"].values, color="#27ae60", lw=1.4, label="Actual")
     ts = pd.concat([hist["timestamps"], pred["timestamps"]], ignore_index=True)
@@ -154,12 +154,22 @@ def plot(hist, pred, actual, out_path, title):
     plt.close(fig)
 
 
+def _safe_console():
+    """Windows 主控台 (cp950) 遇到無法顯示的字元時用 ? 取代，不要讓程式掛掉。"""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def main(argv=None):
+    _safe_console()
     args = parse_args(argv)
     pred_len = args.holdout if args.holdout > 0 else args.pred_len
     max_ctx = MODELS[args.model][2]
     if args.lookback > max_ctx:
-        print(f"⚠ lookback {args.lookback} 超過 {args.model} 的上限 {max_ctx}，改用 {max_ctx}")
+        print(f"[注意] lookback {args.lookback} 超過 {args.model} 的上限 {max_ctx}，改用 {max_ctx}")
         args.lookback = max_ctx
 
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -174,14 +184,14 @@ def main(argv=None):
     else:
         df = td.load_tx(args.freq, args.lookback + args.holdout, args.cache_dir, args.session)
     print(f"共 {len(df)} 根 K 棒：{df['timestamps'].iloc[0]} ~ {df['timestamps'].iloc[-1]}", flush=True)
-    df.to_csv(out_dir / "data_all.csv", index=False)
+    df.to_csv(out_dir / "data_all.csv", index=False, encoding="utf-8")
 
     need = args.lookback + args.holdout
     if len(df) < need:
         new_lb = len(df) - args.holdout
         if new_lb < 64:
             sys.exit(f"資料只有 {len(df)} 根，不夠預測。分 K 只能拿到最近 30 個交易日，請改用較小週期或縮短 lookback。")
-        print(f"⚠ 資料只有 {len(df)} 根，lookback 從 {args.lookback} 調成 {new_lb}")
+        print(f"[注意] 資料只有 {len(df)} 根，lookback 從 {args.lookback} 調成 {new_lb}")
         args.lookback = new_lb
 
     if args.fetch_only:
@@ -225,10 +235,10 @@ def main(argv=None):
         pred["actual_close"] = actual["close"].values
         pred["actual_high"] = actual["high"].values
         pred["actual_low"] = actual["low"].values
-    pred.round(2).to_csv(out_dir / "prediction.csv", index=False)
+    pred.round(2).to_csv(out_dir / "prediction.csv", index=False, encoding="utf-8")
     if args.paths > 1:
-        paths_long.round(2).to_csv(out_dir / "paths.csv", index=False)
-    hist.to_csv(out_dir / "history_input.csv", index=False)
+        paths_long.round(2).to_csv(out_dir / "paths.csv", index=False, encoding="utf-8")
+    hist.to_csv(out_dir / "history_input.csv", index=False, encoding="utf-8")
 
     info = {
         "run_time": stamp,
@@ -277,7 +287,7 @@ def main(argv=None):
             print(f"畫圖失敗 (不影響結果)：{e}")
 
     print("\n".join(lines[:4]))
-    print(f"\n✅ 完成，結果在：{out_dir}")
+    print(f"\n[完成]，結果在：{out_dir}")
 
 
 if __name__ == "__main__":

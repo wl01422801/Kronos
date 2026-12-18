@@ -114,7 +114,7 @@ def fetch_daily_raw(n_bars: int, cache_dir: str, session=None) -> pd.DataFrame:
         key = start.strftime("%Y%m")
         path = os.path.join(cache_dir, f"TX_daily_{key}.csv")
         if os.path.exists(path) and key != this_month:
-            df = pd.read_csv(path, dtype=str)
+            df = pd.read_csv(path, dtype=str, encoding="utf-8")
         else:
             _log(f"  下載日行情 {start:%Y/%m/%d} ~ {end:%Y/%m/%d}")
             r = _post(session, DAILY_URL, {
@@ -126,7 +126,7 @@ def fetch_daily_raw(n_bars: int, cache_dir: str, session=None) -> pd.DataFrame:
             })
             df = _parse_daily_csv(r.content)
             if not df.empty:
-                df.to_csv(path, index=False)
+                df.to_csv(path, index=False, encoding="utf-8")
             time.sleep(1.5)  # 別打太快，避免被擋
         if df.empty:
             empty_streak += 1
@@ -269,10 +269,10 @@ def fetch_intraday_1min(cache_dir: str, session=None) -> pd.DataFrame:
         with zipfile.ZipFile(io.BytesIO(r.content)) as zf:
             raw = zf.read(zf.namelist()[0])
         bars = ticks_to_1min(raw)
-        bars.to_csv(path, index=False)
+        bars.to_csv(path, index=False, encoding="utf-8")
         time.sleep(1.0)
     files = sorted(f for f in os.listdir(cache_dir) if re.fullmatch(r"TX_1min_\d{8}\.csv", f))
-    frames = [pd.read_csv(os.path.join(cache_dir, f), parse_dates=["timestamps"]) for f in files]
+    frames = [pd.read_csv(os.path.join(cache_dir, f), parse_dates=["timestamps"], encoding="utf-8") for f in files]
     frames = [f for f in frames if not f.empty]
     df = pd.concat(frames, ignore_index=True)
     return df.drop_duplicates("timestamps", keep="last").sort_values("timestamps").reset_index(drop=True)
@@ -338,7 +338,10 @@ def load_tx(freq: str, n_bars: int, cache_root: str, which_session: str = "day")
 
 def load_csv(path: str) -> pd.DataFrame:
     """讀使用者自備的 K 線 CSV (例如券商匯出)。至少要有時間欄與 open/high/low/close。"""
-    df = pd.read_csv(path)
+    try:
+        df = pd.read_csv(path, encoding="utf-8-sig")
+    except UnicodeDecodeError:  # 券商匯出的檔案常是 Big5 / cp950
+        df = pd.read_csv(path, encoding="cp950")
     df.columns = [c.strip().lower() for c in df.columns]
     tcol = next((c for c in ["timestamps", "timestamp", "datetime", "date", "time"] if c in df.columns), None)
     if tcol is None:
